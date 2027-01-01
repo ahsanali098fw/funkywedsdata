@@ -1,0 +1,193 @@
+{
+  "entities": {
+    "Profile": {
+      "title": "Profile",
+      "description": "Public visual portfolio profile for FunkyWeds. Contains no PII; writable only by the verified admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the admin who initialized the profile",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown on the profile header",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "username": {
+          "type": "string",
+          "description": "Lowercase handle without leading @",
+          "minLength": 1,
+          "maxLength": 30,
+          "pattern": "^[a-z0-9._]+$"
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short biography or studio tagline",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "Custom avatar URL or compressed JPEG data URI, or empty for default brand logo",
+          "minLength": 0,
+          "maxLength": 150000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated"
+        }
+      },
+      "required": ["uid", "displayName", "username", "bio", "avatarUrl", "createdAt", "updatedAt"]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "A photo (up to 5 images) or video showcase post belonging to the FunkyWeds profile. Writable by admin or approved editors.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who published the post",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "description": "Media type of the post",
+          "enum": ["image", "video"]
+        },
+        "mediaUrl": {
+          "type": "string",
+          "description": "Primary cover URL for the photo set or video reel",
+          "minLength": 1,
+          "maxLength": 900000
+        },
+        "mediaUrls": {
+          "type": "array",
+          "description": "Ordered list of media URLs (1 to 5 photos for image posts, 1 URL for video posts)"
+        },
+        "caption": {
+          "type": "string",
+          "description": "Optional post caption",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether the post is pinned to the top of the showcase (max 3)"
+        },
+        "pinnedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the post was pinned"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the post was created"
+        }
+      },
+      "required": ["ownerUid", "type", "mediaUrl", "caption", "createdAt"]
+    },
+    "MediaFile": {
+      "title": "MediaFile",
+      "description": "Metadata for uploaded photos and videos stored across chunks in Firestore so shared links render media everywhere.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "filename": { "type": "string" },
+        "contentType": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["image", "video"] },
+        "size": { "type": "integer" },
+        "chunkSize": { "type": "integer" },
+        "chunkCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "filename", "contentType", "mediaType", "size", "chunkSize", "chunkCount", "createdAt"]
+    },
+    "AllowedUser": {
+      "title": "AllowedUser",
+      "description": "Admin-managed allowlist of selected email addresses permitted to log into FunkyWeds.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Normalized lowercase email address allowed to log in",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Optional label or name for the person",
+          "minLength": 0,
+          "maxLength": 50
+        },
+        "role": {
+          "type": "string",
+          "description": "Permission level granted upon login",
+          "enum": ["viewer", "editor"]
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether login access is currently enabled"
+        },
+        "addedBy": {
+          "type": "string",
+          "description": "Admin UID that added this entry",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when added"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated"
+        }
+      },
+      "required": ["email", "name", "role", "active", "addedBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/profiles/{profileId}": {
+      "schema": {
+        "$ref": "#/entities/Profile"
+      },
+      "description": "Publicly readable FunkyWeds showcase profile; admin-only writes."
+    },
+    "/profiles/{profileId}/posts/{postId}": {
+      "schema": {
+        "$ref": "#/entities/Post"
+      },
+      "description": "Photos (up to 5 per post) and video reels belonging to the FunkyWeds showcase; admin or active editor writes."
+    },
+    "/media_files/{mediaId}": {
+      "schema": {
+        "$ref": "#/entities/MediaFile"
+      },
+      "description": "Uploaded photo and video metadata + /chunks subcollection readable across shared links."
+    },
+    "/allowed_users/{userEmail}": {
+      "schema": {
+        "$ref": "#/entities/AllowedUser"
+      },
+      "description": "Admin-only managed login allowlist keyed by lowercase email."
+    }
+  }
+}

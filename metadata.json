@@ -1,0 +1,6 @@
+{
+  "name": "FunkyWeds",
+  "description": "Curated wedding photography and film visual profile & showcase with shareable public portfolio links.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

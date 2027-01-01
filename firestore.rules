@@ -1,0 +1,258 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailId(email) {
+      return email is string
+        && email.size() >= 3
+        && email.size() <= 128
+        && email.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && request.auth.token.email == 'ahsanali098a@gmail.com';
+    }
+
+    function isApprovedEditor() {
+      return isVerifiedEmail()
+        && isValidEmailId(request.auth.token.email)
+        && exists(/databases/$(database)/documents/allowed_users/$(request.auth.token.email))
+        && get(/databases/$(database)/documents/allowed_users/$(request.auth.token.email)).data.active == true
+        && get(/databases/$(database)/documents/allowed_users/$(request.auth.token.email)).data.role == 'editor';
+    }
+
+    function canManagePosts() {
+      return isAdmin() || isApprovedEditor();
+    }
+
+    function isValidUsername(username) {
+      return username is string && username.size() >= 1 && username.size() <= 30 && username.matches('^[a-z0-9._]+$');
+    }
+
+    function isValidProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'username', 'bio', 'avatarUrl', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'username', 'bio', 'avatarUrl', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 40
+        && isValidUsername(data.username)
+        && data.bio is string
+        && data.bio.size() <= 160
+        && data.avatarUrl is string
+        && data.avatarUrl.size() <= 150000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMediaItem(item) {
+      return item is string && item.size() >= 1 && item.size() <= 900000;
+    }
+
+    function isValidMediaUrls(urls, mediaType) {
+      return urls is list
+        && urls.size() >= 1
+        && (mediaType == 'image' ? urls.size() <= 5 : urls.size() == 1)
+        && isValidMediaItem(urls[0])
+        && (urls.size() < 2 || isValidMediaItem(urls[1]))
+        && (urls.size() < 3 || isValidMediaItem(urls[2]))
+        && (urls.size() < 4 || isValidMediaItem(urls[3]))
+        && (urls.size() < 5 || isValidMediaItem(urls[4]));
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll(['ownerUid', 'type', 'mediaUrl', 'caption', 'createdAt'])
+        && data.keys().hasOnly(['ownerUid', 'type', 'mediaUrl', 'mediaUrls', 'caption', 'pinned', 'pinnedAt', 'createdAt'])
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.type in ['image', 'video']
+        && isValidMediaItem(data.mediaUrl)
+        && (!('mediaUrls' in data) || isValidMediaUrls(data.mediaUrls, data.type))
+        && data.caption is string
+        && data.caption.size() <= 300
+        && (!('pinned' in data) || data.pinned is bool)
+        && (!('pinnedAt' in data) || data.pinnedAt == null || data.pinnedAt is timestamp)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMediaMeta(data) {
+      return data.keys().hasAll(['ownerUid', 'filename', 'contentType', 'mediaType', 'size', 'chunkSize', 'chunkCount', 'createdAt'])
+        && data.keys().hasOnly(['ownerUid', 'filename', 'contentType', 'mediaType', 'size', 'chunkSize', 'chunkCount', 'createdAt'])
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.filename is string
+        && data.filename.matches('^[a-f0-9-]{36}\\.(jpg|png|webp|gif|heic|mp4|webm|mov)$')
+        && data.contentType is string
+        && data.contentType.size() >= 3
+        && data.contentType.size() <= 64
+        && data.mediaType in ['image', 'video']
+        && data.size is int
+        && data.size >= 1
+        && data.size <= 262144000
+        && data.chunkSize is int
+        && data.chunkSize >= 1
+        && data.chunkSize <= 800000
+        && data.chunkCount is int
+        && data.chunkCount >= 1
+        && data.chunkCount <= 400
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMediaChunk(data) {
+      return data.keys().hasAll(['index', 'data'])
+        && data.keys().hasOnly(['index', 'data'])
+        && data.index is int
+        && data.index >= 0
+        && data.index < 400
+        && data.data is bytes
+        && data.data.size() >= 1
+        && data.data.size() <= 800000;
+    }
+
+    function isValidAllowedUser(data) {
+      return data.keys().hasAll(['email', 'name', 'role', 'active', 'addedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'name', 'role', 'active', 'addedBy', 'createdAt', 'updatedAt'])
+        && isValidEmailId(data.email)
+        && data.name is string
+        && data.name.size() <= 50
+        && data.role in ['viewer', 'editor']
+        && data.active is bool
+        && isValidId(data.addedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /allowed_users/{userEmail} {
+      // PII isolation: users can only check their own allowlist entry; admin can view & manage all
+      allow get: if isValidEmailId(userEmail) && (
+        isAdmin() || (isVerifiedEmail() && request.auth.token.email == userEmail)
+      );
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidEmailId(userEmail)
+        && isValidAllowedUser(incoming())
+        && incoming().email == userEmail
+        && incoming().addedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidEmailId(userEmail)
+        && isValidAllowedUser(incoming())
+        && incoming().email == existing().email
+        && incoming().addedBy == existing().addedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'active', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidEmailId(userEmail);
+    }
+
+    match /media_files/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if false;
+
+      allow create: if canManagePosts()
+        && isValidId(mediaId)
+        && isValidMediaMeta(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if canManagePosts() && isValidId(mediaId);
+
+      match /chunks/{chunkId} {
+        allow get: if isValidId(mediaId) && chunkId.matches('^[0-9]{1,4}$');
+        allow list: if false;
+
+        allow create: if canManagePosts()
+          && isValidId(mediaId)
+          && chunkId.matches('^[0-9]{1,4}$')
+          && isValidMediaChunk(incoming());
+
+        allow update: if false;
+
+        allow delete: if canManagePosts()
+          && isValidId(mediaId)
+          && chunkId.matches('^[0-9]{1,4}$');
+      }
+    }
+
+    match /profiles/{profileId} {
+      allow get: if isValidId(profileId);
+      allow list: if false;
+
+      allow create: if isAdmin()
+        && isValidId(profileId)
+        && profileId == 'funkyweds'
+        && isValidProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(profileId)
+        && profileId == 'funkyweds'
+        && isValidProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'bio', 'avatarUrl', 'updatedAt']);
+
+      allow delete: if false;
+
+      match /posts/{postId} {
+        allow get: if isValidId(profileId) && isValidId(postId);
+        allow list: if isValidId(profileId);
+
+        allow create: if canManagePosts()
+          && isValidId(profileId)
+          && profileId == 'funkyweds'
+          && isValidId(postId)
+          && isValidPost(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/profiles/$(profileId));
+
+        allow update: if canManagePosts()
+          && isValidId(profileId)
+          && profileId == 'funkyweds'
+          && isValidId(postId)
+          && isValidPost(incoming())
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['caption', 'pinned', 'pinnedAt']);
+
+        allow delete: if canManagePosts()
+          && isValidId(profileId)
+          && profileId == 'funkyweds'
+          && isValidId(postId);
+      }
+    }
+  }
+}

@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FunkyWeds — Visual Profile & Showcase</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Instagram-inspired gradient ring & subtle scrollbar */
+        .ig-story-ring {
+            background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+        }
+        .ig-grid-item:hover .ig-overlay {
+            opacity: 1;
+        }
+        /* Hide scrollbars cleanly where needed */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 font-sans antialiased min-h-screen flex flex-col selection:bg-pink-500 selection:text-white">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-zinc-200">
+        <div class="max-w-[935px] mx-auto px-4 h-16 flex items-center justify-between gap-2">
+            <!-- Brand Wordmark (Name Only) -->
+            <div class="flex items-center cursor-pointer select-none" id="brandHomeBtn">
+                <span class="font-serif italic font-semibold text-2xl sm:text-[26px] tracking-tight text-zinc-900">FunkyWeds</span>
+            </div>
+
+            <!-- Right Controls: Mode Badge, Visitor Toggle & Upload -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Visitor Read-Only Indicator (Shown when viewing as visitor or shared link) -->
+                <span id="visitorBadge" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-100 text-zinc-600 border border-zinc-200">
+                    <svg class="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                    <span>Public View</span>
+                </span>
+
+                <!-- Return to My Profile button (Shown if visitor is viewing someone else's profile) -->
+                <button id="backToOwnProfileBtn" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 text-white hover:bg-zinc-800 transition shadow-sm">
+                    My Profile
+                </button>
+
+                <!-- Owner Controls in Header -->
+                <div id="headerOwnerControls" class="hidden items-center gap-2">
+                    <button id="togglePreviewBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 transition flex items-center gap-1.5" title="Test how visitors see your profile">
+                        <svg id="previewEyeIcon" class="w-3.5 h-3.5 text-zinc-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                        <span id="togglePreviewText">Preview as Visitor</span>
+                    </button>
+
+                    <button id="openUploadModalBtn" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-gradient-to-r from-pink-600 to-orange-500 text-white hover:opacity-95 transition shadow-sm flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span>New Post</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Visitor Preview Banner (Appears only when Owner toggles "Preview as Visitor") -->
+    <div id="previewBanner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2.5">
+        <div class="max-w-[935px] mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-amber-900">
+            <div class="flex items-center gap-2">
+                <span class="inline-block w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                <span><strong>Visitor Preview Active:</strong> Edit, upload, and delete controls are hidden just like on your shared public link.</span>
+            </div>
+            <button id="exitPreviewBannerBtn" class="font-semibold underline hover:text-amber-700">Exit Preview</button>
+        </div>
+    </div>
+
+    <!-- Loading Skeleton -->
+    <main id="loadingState" class="max-w-[935px] w-full mx-auto px-4 py-12 flex-1">
+        <div class="flex flex-col sm:flex-row items-center sm:items-start gap-8 animate-pulse">
+            <div class="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-zinc-200 shrink-0"></div>
+            <div class="flex-1 space-y-4 w-full text-center sm:text-left">
+                <div class="h-6 bg-zinc-200 rounded w-48 mx-auto sm:mx-0"></div>
+                <div class="flex justify-center sm:justify-start gap-6">
+                    <div class="h-4 bg-zinc-200 rounded w-20"></div>
+                    <div class="h-4 bg-zinc-200 rounded w-20"></div>
+                    <div class="h-4 bg-zinc-200 rounded w-20"></div>
+                </div>
+                <div class="h-4 bg-zinc-200 rounded w-3/4 mx-auto sm:mx-0"></div>
+                <div class="h-4 bg-zinc-200 rounded w-1/2 mx-auto sm:mx-0"></div>
+            </div>
+        </div>
+        <div class="grid grid-cols-3 gap-1 sm:gap-4 mt-12">
+            <div class="aspect-square bg-zinc-200 rounded-md"></div>
+            <div class="aspect-square bg-zinc-200 rounded-md"></div>
+            <div class="aspect-square bg-zinc-200 rounded-md"></div>
+        </div>
+    </main>
+
+    <!-- Main Profile Container -->
+    <main id="profileContainer" class="hidden max-w-[935px] w-full mx-auto px-3 sm:px-6 pt-6 sm:pt-10 pb-16 flex-1">
+        
+        <!-- Profile Header Section -->
+        <section class="flex flex-col sm:flex-row items-center sm:items-start gap-6 sm:gap-12 pb-8 sm:pb-10">
+            <!-- Avatar with Gradient Ring -->
+            <div class="relative shrink-0 group">
+                <div class="w-28 h-28 sm:w-36 sm:h-36 rounded-full ig-story-ring p-[3px] shadow-md">
+                    <div class="w-full h-full rounded-full bg-white p-[3px] overflow-hidden relative">
+                        <img id="profileAvatar" 
+                             src="" 
+                             alt="FunkyWeds Profile Avatar" 
+                             class="w-full h-full object-cover rounded-full bg-[#fdf8f3]">
+                    </div>
+                </div>
+                <!-- Quick Avatar Edit Badge (Owner Only) -->
+                <button id="quickEditAvatarBtn" class="owner-only hidden absolute bottom-1 right-1 w-9 h-9 rounded-full bg-zinc-900 text-white border-2 border-white shadow-md items-center justify-center hover:bg-zinc-700 transition" title="Change Profile Photo">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Profile Info & Actions -->
+            <div class="flex-1 flex flex-col items-center sm:items-start text-center sm:text-left w-full">
+                <!-- Username & Action Buttons Row -->
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-3 mb-4">
+                    <h1 id="profileUsername" class="text-xl sm:text-2xl font-normal text-zinc-900 tracking-tight">@funkyweds</h1>
+                    
+                    <!-- Owner Action Buttons -->
+                    <div class="owner-only hidden flex flex-wrap items-center justify-center gap-2">
+                        <button id="editProfileBtn" class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-zinc-200/80 hover:bg-zinc-300/80 text-zinc-900 transition">
+                            Edit profile
+                        </button>
+                        <button id="shareProfileBtn" class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-sky-500 hover:bg-sky-600 text-white transition shadow-sm flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                            </svg>
+                            <span>Share Profile Link</span>
+                        </button>
+                    </div>
+
+                    <!-- Visitor Share Button (Visitors can also copy/share the profile link) -->
+                    <button id="visitorShareBtn" class="visitor-only hidden px-4 py-1.5 rounded-lg text-sm font-semibold bg-zinc-200/80 hover:bg-zinc-300/80 text-zinc-900 transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                        </svg>
+                        <span>Copy Link</span>
+                    </button>
+                </div>
+
+                <!-- Stats Row -->
+                <div class="flex items-center justify-center sm:justify-start gap-6 sm:gap-9 mb-4 text-sm sm:text-base">
+                    <div>
+                        <span id="totalPostsCount" class="font-semibold text-zinc-900">0</span>
+                        <span class="text-zinc-600">posts</span>
+                    </div>
+                    <div>
+                        <span id="photoPostsCount" class="font-semibold text-zinc-900">0</span>
+                        <span class="text-zinc-600">photos</span>
+                    </div>
+                    <div>
+                        <span id="videoPostsCount" class="font-semibold text-zinc-900">0</span>
+                        <span class="text-zinc-600">videos</span>
+                    </div>
+                </div>
+
+                <!-- Display Name & Bio -->
+                <div class="max-w-lg space-y-1">
+                    <h2 id="profileDisplayName" class="font-semibold text-sm sm:text-base text-zinc-900">FunkyWeds</h2>
+                    <p id="profileBio" class="text-sm text-zinc-700 whitespace-pre-line leading-relaxed">One Stop Solution — Capturing timeless wedding stories, films & celebrations.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filter Tabs (All Posts / Photos / Videos) -->
+        <div class="border-t border-zinc-200">
+            <div class="flex items-center justify-center gap-8 sm:gap-14 -mt-[1px]">
+                <button data-filter="all" class="filter-tab active-tab py-3.5 border-t-2 border-zinc-900 text-zinc-900 font-semibold text-xs tracking-widest uppercase flex items-center gap-1.5 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                    </svg>
+                    <span>All Posts</span>
+                </button>
+                <button data-filter="image" class="filter-tab py-3.5 border-t-2 border-transparent text-zinc-400 hover:text-zinc-700 font-semibold text-xs tracking-widest uppercase flex items-center gap-1.5 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span>Photos</span>
+                </button>
+                <button data-filter="video" class="filter-tab py-3.5 border-t-2 border-transparent text-zinc-400 hover:text-zinc-700 font-semibold text-xs tracking-widest uppercase flex items-center gap-1.5 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    <span>Videos</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 3-Column Instagram Media Grid -->
+        <div id="mediaGrid" class="grid grid-cols-3 gap-1 sm:gap-5 mt-2">
+            <!-- Grid items injected dynamically -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden py-16 px-4 text-center">
+            <div class="w-16 h-16 rounded-full border-2 border-zinc-900 mx-auto flex items-center justify-center mb-4">
+                <svg class="w-8 h-8 text-zinc-900" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+            </div>
+            <h3 id="emptyStateTitle" class="text-xl font-bold text-zinc-900 mb-1">No Posts Yet</h3>
+            <p id="emptyStateDesc" class="text-sm text-zinc-500 max-w-sm mx-auto mb-6">When photos or videos are uploaded to this profile, they will appear right here.</p>
+            <button id="emptyUploadBtn" class="owner-only hidden px-5 py-2.5 rounded-xl text-sm font-semibold bg-zinc-900 text-white hover:bg-zinc-800 transition shadow-sm">
+                Upload First Photo or Video
+            </button>
+        </div>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: EDIT PROFILE (OWNER ONLY)                                    -->
+    <!-- ===================================================================== -->
+    <div id="editProfileModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div class="px-5 py-4 border-b border-zinc-200 flex items-center justify-between">
+                <h3 class="font-bold text-base text-zinc-900">Edit Profile</h3>
+                <button type="button" class="close-modal text-zinc-400 hover:text-zinc-700 p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form id="editProfileForm" class="p-5 space-y-4">
+                <!-- Avatar Preview & Upload -->
+                <div class="flex items-center gap-4">
+                    <img id="editAvatarPreview" src="" class="w-16 h-16 rounded-full object-cover border border-zinc-200 bg-[#fdf8f3]" alt="Preview">
+                    <div class="flex-1 space-y-1.5">
+                        <label class="inline-block px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-100 hover:bg-zinc-200 text-zinc-800 cursor-pointer transition">
+                            Upload New Photo
+                            <input type="file" id="avatarFileInput" accept="image/*" class="hidden">
+                        </label>
+                        <input type="url" id="editAvatarUrl" placeholder="Or paste image URL..." class="w-full px-3 py-1.5 text-xs rounded-lg border border-zinc-300 focus:outline-none focus:border-pink-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-700 mb-1">Display Name</label>
+                    <input type="text" id="editDisplayName" required maxlength="40" placeholder="e.g. Alex Rivera" class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 focus:outline-none focus:border-pink-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-700 mb-1">Username</label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-2 text-sm text-zinc-400">@</span>
+                        <input type="text" id="editUsername" required maxlength="30" placeholder="alex.visuals" class="w-full pl-8 pr-3.5 py-2 text-sm rounded-xl border border-zinc-300 focus:outline-none focus:border-pink-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-700 mb-1">Bio</label>
+                    <textarea id="editBio" rows="3" maxlength="160" placeholder="Tell visitors about your photography, videos, or creative work..." class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 focus:outline-none focus:border-pink-500 resize-none"></textarea>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2">
+                    <button type="button" class="close-modal px-4 py-2 rounded-xl text-sm font-medium text-zinc-600 hover:bg-zinc-100 transition">Cancel</button>
+                    <button type="submit" id="saveProfileBtn" class="px-5 py-2 rounded-xl text-sm font-semibold bg-zinc-900 text-white hover:bg-zinc-800 transition shadow-sm">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: UPLOAD PHOTO OR VIDEO (OWNER ONLY)                           -->
+    <!-- ===================================================================== -->
+    <div id="uploadMediaModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-zinc-200 flex items-center justify-between shrink-0">
+                <h3 class="font-bold text-base text-zinc-900">Create New Post</h3>
+                <button type="button" class="close-modal text-zinc-400 hover:text-zinc-700 p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="uploadMediaForm" class="p-5 space-y-4 overflow-y-auto">
+                <!-- Source Type Switcher -->
+                <div class="grid grid-cols-2 gap-2 p-1 bg-zinc-100 rounded-xl">
+                    <button type="button" id="tabFileUpload" class="py-1.5 text-xs font-semibold rounded-lg bg-white text-zinc-900 shadow-xs transition">
+                        Upload from Device
+                    </button>
+                    <button type="button" id="tabUrlUpload" class="py-1.5 text-xs font-semibold rounded-lg text-zinc-600 hover:text-zinc-900 transition">
+                        Paste Image / Video URL
+                    </button>
+                </div>
+
+                <!-- Option A: Device File Upload -->
+                <div id="fileUploadSection">
+                    <label for="mediaFileInput" class="border-2 border-dashed border-zinc-300 hover:border-pink-500 rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition bg-zinc-50/60">
+                        <div class="w-12 h-12 rounded-full bg-pink-50 text-pink-600 flex items-center justify-center mb-2">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                            </svg>
+                        </div>
+                        <span class="text-sm font-semibold text-zinc-800">Select photo or video file</span>
+                        <span class="text-xs text-zinc-500 mt-1">Supports JPG, PNG, WebP, MP4, WebM</span>
+                        <input type="file" id="mediaFileInput" accept="image/*,video/mp4,video/webm,video/quicktime" class="hidden">
+                    </label>
+                </div>
+
+                <!-- Option B: Direct Media URL -->
+                <div id="urlUploadSection" class="hidden space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-700 mb-1">Media Type</label>
+                        <select id="mediaUrlType" class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 bg-white focus:outline-none focus:border-pink-500">
+                            <option value="image">Photo (Image URL)</option>
+                            <option value="video">Video (MP4 / WebM URL)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-700 mb-1">Direct Media URL</label>
+                        <input type="url" id="mediaUrlInput" placeholder="https://example.com/photo.jpg or video.mp4" class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 focus:outline-none focus:border-pink-500">
+                    </div>
+                </div>
+
+                <!-- Live Preview Box -->
+                <div id="uploadPreviewWrapper" class="hidden rounded-xl overflow-hidden bg-zinc-950 border border-zinc-200 max-h-64 flex items-center justify-center relative">
+                    <img id="uploadImagePreview" class="hidden max-h-64 w-auto object-contain" alt="Upload Preview">
+                    <video id="uploadVideoPreview" class="hidden max-h-64 w-auto" controls muted playsinline></video>
+                </div>
+
+                <!-- Caption Input -->
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-700 mb-1">Caption</label>
+                    <textarea id="postCaptionInput" rows="2" maxlength="300" placeholder="Write a caption for your photo or video..." class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 focus:outline-none focus:border-pink-500 resize-none"></textarea>
+                </div>
+
+                <div class="pt-1 flex items-center justify-end gap-2">
+                    <button type="button" class="close-modal px-4 py-2 rounded-xl text-sm font-medium text-zinc-600 hover:bg-zinc-100 transition">Cancel</button>
+                    <button type="submit" id="submitPostBtn" class="px-5 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-pink-600 to-orange-500 text-white hover:opacity-95 transition shadow-sm">
+                        Share Post
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: LIGHTBOX VIEWER (AVAILABLE TO BOTH OWNER & VISITORS)         -->
+    <!-- ===================================================================== -->
+    <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-6">
+        <!-- Close Button -->
+        <button id="closeLightboxBtn" class="fixed top-4 right-4 z-50 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+
+        <div class="bg-white rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl flex flex-col md:flex-row max-h-[90vh]">
+            <!-- Media Stage (Left / Top) -->
+            <div class="bg-black flex-1 flex items-center justify-center min-h-[280px] sm:min-h-[420px] max-h-[60vh] md:max-h-[85vh] overflow-hidden relative">
+                <img id="lightboxImage" class="hidden max-w-full max-h-[60vh] md:max-h-[85vh] object-contain" alt="Post Media">
+                <video id="lightboxVideo" class="hidden max-w-full max-h-[60vh] md:max-h-[85vh] w-full" controls autoplay playsinline></video>
+            </div>
+
+            <!-- Post Details Sidebar (Right / Bottom) -->
+            <div class="w-full md:w-80 lg:w-96 flex flex-col justify-between bg-white border-t md:border-t-0 md:border-l border-zinc-200">
+                <div>
+                    <!-- Author Header -->
+                    <div class="p-4 border-b border-zinc-100 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <img id="lightboxAvatar" src="" class="w-9 h-9 rounded-full object-cover border border-zinc-200 bg-[#fdf8f3]" alt="Author">
+                            <div>
+                                <p id="lightboxUsername" class="text-sm font-semibold text-zinc-900 leading-tight">@funkyweds</p>
+                                <p id="lightboxMediaTypeBadge" class="text-[11px] text-zinc-400 uppercase tracking-wider font-medium">Photo</p>
+                            </div>
+                        </div>
+
+                        <!-- Delete Button (STRICTLY OWNER ONLY) -->
+                        <button id="deletePostBtn" class="hidden p-2 rounded-lg text-red-500 hover:bg-red-50 transition" title="Delete this post">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Caption & Timestamp -->
+                    <div class="p-4 overflow-y-auto max-h-48 md:max-h-[55vh] space-y-3">
+                        <p id="lightboxCaption" class="text-sm text-zinc-800 whitespace-pre-line leading-relaxed"></p>
+                        <p id="lightboxDate" class="text-xs text-zinc-400"></p>
+                    </div>
+                </div>
+
+                <!-- Footer / Confirm Delete Inline Bar -->
+                <div class="p-3 border-t border-zinc-100 bg-zinc-50/70">
+                    <div id="deleteConfirmBar" class="hidden items-center justify-between gap-2 bg-red-50 border border-red-200 rounded-xl p-2.5">
+                        <span class="text-xs font-medium text-red-800">Delete permanently?</span>
+                        <div class="flex items-center gap-1.5">
+                            <button id="cancelDeleteBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-zinc-700 border border-zinc-200 hover:bg-zinc-100">Cancel</button>
+                            <button id="confirmDeleteBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-600 text-white hover:bg-red-700">Delete</button>
+                        </div>
+                    </div>
+                    <div id="lightboxFooterInfo" class="flex items-center justify-between text-xs text-zinc-500 px-1">
+                        <span>FunkyWeds Showcase</span>
+                        <button id="lightboxCopyLinkBtn" class="font-semibold text-sky-600 hover:text-sky-700">Share Profile</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Banner (Replaces alert()) -->
+    <div id="toastNotification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+        <div class="bg-zinc-900 text-white px-4 py-2.5 rounded-full shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 border border-zinc-700/80">
+            <span id="toastIcon" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="toastMessage">Link copied to clipboard!</span>
+        </div>
+    </div>
+
+    <!-- Firebase SDK & Application Logic -->
+    <script type="module">
+        // Minimalist typographic avatar displaying only the brand name "FunkyWeds" on a warm cream backdrop
+        function createTypographicAvatarUri(label = 'FunkyWeds') {
+            const safeLabel = (label || 'FunkyWeds').trim().slice(0, 18);
+            const fontSize = safeLabel.length > 12 ? 32 : 40;
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+                <rect width="300" height="300" fill="#fdf8f3"/>
+                <circle cx="150" cy="150" r="134" fill="none" stroke="#e7dccb" stroke-width="2"/>
+                <text x="150" y="158" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="600" font-size="${fontSize}" letter-spacing="-0.5" fill="#18181b">${safeLabel.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</text>
+            </svg>`;
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+
+        const DEFAULT_TYPOGRAPHIC_AVATAR = createTypographicAvatarUri('FunkyWeds');
+
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            doc, 
+            getDoc, 
+            setDoc, 
+            addDoc, 
+            deleteDoc, 
+            onSnapshot, 
+            collection 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =====================================================================
+        // 1. INITIALIZATION & GLOBAL STATE
+        // =====================================================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Application State
+        let currentUser = null;          // Authenticated Firebase user
+        let targetProfileUid = null;     // The profile UID currently being viewed
+        let isActualOwner = false;       // True only if currentUser.uid === targetProfileUid
+        let isVisitorPreview = false;    // Owner toggle to test read-only public mode
+        let currentFilter = 'all';       // 'all' | 'image' | 'video'
+        let allPosts = [];               // Array of post objects fetched from Firestore
+        let currentProfileData = null;   // Profile metadata object
+        let selectedPostForLightbox = null;
+
+        // Upload Form State
+        let uploadTabMode = 'file';      // 'file' | 'url'
+        let preparedMediaDataUrl = null; // Compressed image or video data URL from file input
+        let preparedMediaType = null;    // 'image' | 'video'
+        let preparedAvatarDataUrl = null;
+
+        // Sample starter showcase items for brand new profiles so the grid looks great immediately
+        const STARTER_POSTS = [
+            {
+                type: 'image',
+                mediaUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=900&q=80',
+                caption: 'Golden hour reflections in the valley. Shot on 35mm.',
+                createdAt: Date.now() - 3600000 * 5
+            },
+            {
+                type: 'video',
+                mediaUrl: 'https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4',
+                caption: 'Ocean waves slow-motion reel — peaceful coastal mornings.',
+                createdAt: Date.now() - 3600000 * 3
+            },
+            {
+                type: 'image',
+                mediaUrl: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=80',
+                caption: 'Midnight stars above the alpine ridge.',
+                createdAt: Date.now() - 3600000 * 1
+            }
+        ];
+
+        // =====================================================================
+        // 2. HELPER UTILITIES (TOAST, CLIPBOARD, IMAGE COMPRESSION)
+        // =====================================================================
+        let toastTimer = null;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toastNotification');
+            const msgEl = document.getElementById('toastMessage');
+            const iconEl = document.getElementById('toastIcon');
+
+            msgEl.textContent = message;
+            iconEl.className = `w-2 h-2 rounded-full ${type === 'error' ? 'bg-red-400' : 'bg-emerald-400'}`;
+
+            toast.classList.remove('opacity-0', 'translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 3200);
+        }
+
+        // Generates a clean shareable public link pointing to targetProfileUid
+        function getShareableProfileUrl() {
+            const url = new URL(window.location.href);
+            url.searchParams.set('profile', targetProfileUid);
+            url.searchParams.set('view', 'public');
+            return url.toString();
+        }
+
+        // Copy text to clipboard reliably in iframe environments
+        function copyTextToClipboard(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Public profile link copied! Anyone with this link has view-only access.');
+            } catch (err) {
+                showToast('Unable to copy link automatically.', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // Client-side image resizer/compressor to keep Firestore documents fast & well under 1MB
+        function compressImageFile(file, maxDimension = 1080, quality = 0.82) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > maxDimension || height > maxDimension) {
+                            if (width > height) {
+                                height = Math.round((height * maxDimension) / width);
+                                width = maxDimension;
+                            } else {
+                                width = Math.round((width * maxDimension) / height);
+                                height = maxDimension;
+                            }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = () => reject(new Error('Invalid image file'));
+                    img.src = e.target.result;
+                };
+                reader.onerror = () => reject(new Error('Failed to read image file'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Read small video files as Data URL (guards against >900KB Firestore document limit)
+        function readVideoFileAsDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                // Firestore document limit is 1MB (~1,048,576 bytes). Base64 adds ~33% overhead.
+                if (file.size > 720 * 1024) {
+                    reject(new Error('Video file is over 700KB. Please use a shorter clip or switch to "Paste Image / Video URL" for HD videos!'));
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = () => reject(new Error('Failed to read video file'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // =====================================================================
+        // 3. DUAL-MODE PERMISSION & UI STATE CONTROLLER
+        // =====================================================================
+        // Effective owner status is ONLY true when user owns the profile AND is not previewing as visitor
+        function canEditCurrentProfile() {
+            return Boolean(currentUser && isActualOwner && !isVisitorPreview);
+        }
+
+        function updateRoleUI() {
+            const editable = canEditCurrentProfile();
+
+            // Toggle all `.owner-only` elements
+            document.querySelectorAll('.owner-only').forEach(el => {
+                if (editable) {
+                    el.classList.remove('hidden');
+                    if (el.id === 'quickEditAvatarBtn') el.classList.add('flex');
+                } else {
+                    el.classList.add('hidden');
+                    el.classList.remove('flex');
+                }
+            });
+
+            // Toggle all `.visitor-only` elements
+            document.querySelectorAll('.visitor-only').forEach(el => {
+                if (!editable) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+
+            // Header owner controls (New Post + Preview toggle) remain accessible to actual owner
+            // even during Visitor Preview so they can exit preview mode easily
+            const headerOwnerControls = document.getElementById('headerOwnerControls');
+            const openUploadBtn = document.getElementById('openUploadModalBtn');
+            const togglePreviewText = document.getElementById('togglePreviewText');
+            const previewBanner = document.getElementById('previewBanner');
+            const visitorBadge = document.getElementById('visitorBadge');
+            const backToOwnBtn = document.getElementById('backToOwnProfileBtn');
+
+            if (isActualOwner) {
+                headerOwnerControls.classList.remove('hidden');
+                headerOwnerControls.classList.add('flex');
+
+                if (isVisitorPreview) {
+                    openUploadBtn.classList.add('hidden');
+                    togglePreviewText.textContent = 'Exit Visitor Preview';
+                    previewBanner.classList.remove('hidden');
+                    visitorBadge.classList.remove('hidden');
+                    visitorBadge.classList.add('inline-flex');
+                } else {
+                    openUploadBtn.classList.remove('hidden');
+                    togglePreviewText.textContent = 'Preview as Visitor';
+                    previewBanner.classList.add('hidden');
+                    visitorBadge.classList.add('hidden');
+                    visitorBadge.classList.remove('inline-flex');
+                }
+                backToOwnBtn.classList.add('hidden');
+            } else {
+                // External visitor opening a shared link
+                headerOwnerControls.classList.add('hidden');
+                headerOwnerControls.classList.remove('flex');
+                previewBanner.classList.add('hidden');
+                visitorBadge.classList.remove('hidden');
+                visitorBadge.classList.add('inline-flex');
+
+                if (currentUser && currentUser.uid !== targetProfileUid) {
+                    backToOwnBtn.classList.remove('hidden');
+                } else {
+                    backToOwnBtn.classList.add('hidden');
+                }
+            }
+        }
+
+        // =====================================================================
+        // 4. FIRESTORE DATA LAYER (STRICT PUBLIC PATHS FOR SHARED PROFILES)
+        // =====================================================================
+        // Public profile metadata path: /artifacts/{appId}/public/data/profiles/{profileUid}
+        // Public posts collection path: /artifacts/{appId}/public/data/profile_posts_{profileUid}
+        function getProfileDocRef(uid) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'profiles', uid);
+        }
+
+        function getProfilePostsCollectionRef(uid) {
+            return collection(db, 'artifacts', appId, 'public', 'data', `profile_posts_${uid}`);
+        }
+
+        // Ensure the owner has a default profile initialized on first visit
+        async function ensureOwnerProfileInitialized(uid) {
+            if (!currentUser || currentUser.uid !== uid) return;
+            const profileRef = getProfileDocRef(uid);
+            const snap = await getDoc(profileRef);
+            if (!snap.exists()) {
+                const defaultProfile = {
+                    uid: uid,
+                    displayName: 'FunkyWeds',
+                    username: 'funkyweds',
+                    bio: 'One Stop Solution — Capturing timeless wedding stories, films & celebrations.\nSharing our curated portfolio via link.',
+                    avatarUrl: '',
+                    updatedAt: Date.now()
+                };
+                await setDoc(profileRef, defaultProfile);
+
+                // Seed 3 starter posts so the user sees an immediate working showcase
+// ... existing code ... -->
+                if (docSnap.exists()) {
+                    currentProfileData = docSnap.data();
+                } else {
+                    currentProfileData = {
+                        uid: uid,
+                        displayName: 'FunkyWeds',
+                        username: 'funkyweds',
+                        bio: 'One Stop Solution — Capturing timeless wedding stories, films & celebrations.',
+                        avatarUrl: ''
+                    };
+                }
+                renderProfileHeader();
+                updateRoleUI();
+            }, (error) => {
+        function resolveAvatarSrc(profileData) {
+            const customUrl = (profileData?.avatarUrl || '').trim();
+            if (customUrl && !customUrl.includes('GEM_PHOTO_D9A560A5')) {
+                return customUrl;
+            }
+            return createTypographicAvatarUri(profileData?.displayName || 'FunkyWeds');
+        }
+
+        function renderProfileHeader() {
+            if (!currentProfileData) return;
+            const fallbackUri = createTypographicAvatarUri(currentProfileData.displayName || 'FunkyWeds');
+            const avatarEl = document.getElementById('profileAvatar');
+            avatarEl.onerror = () => { avatarEl.onerror = null; avatarEl.src = fallbackUri; };
+            avatarEl.src = resolveAvatarSrc(currentProfileData);
+
+            const cleanHandle = (currentProfileData.username || 'funkyweds').replace(/^@/, '');
+            document.getElementById('profileUsername').textContent = `@${cleanHandle}`;
+            document.getElementById('profileDisplayName').textContent = currentProfileData.displayName || 'FunkyWeds';
+            document.getElementById('profileBio').textContent = currentProfileData.bio || '';
+        }
+
+        function renderStatsAndGrid() {
+// ... existing code ... -->
+            // Populate author metadata
+            const fallbackUri = createTypographicAvatarUri(currentProfileData?.displayName || 'FunkyWeds');
+            const lightboxAvatarEl = document.getElementById('lightboxAvatar');
+            lightboxAvatarEl.onerror = () => { lightboxAvatarEl.onerror = null; lightboxAvatarEl.src = fallbackUri; };
+            lightboxAvatarEl.src = resolveAvatarSrc(currentProfileData);
+            const handle = (currentProfileData?.username || 'funkyweds').replace(/^@/, '');
+            document.getElementById('lightboxUsername').textContent = `@${handle}`;
+            document.getElementById('lightboxMediaTypeBadge').textContent = post.type === 'video' ? 'Video Reel' : 'Photo';
+// ... existing code ... -->
+            // Open Edit Profile Modal (Owner Only)
+            const openEditModal = () => {
+                if (!canEditCurrentProfile()) return;
+                preparedAvatarDataUrl = null;
+                const fallbackUri = createTypographicAvatarUri(currentProfileData?.displayName || 'FunkyWeds');
+                const editPreviewEl = document.getElementById('editAvatarPreview');
+                editPreviewEl.onerror = () => { editPreviewEl.onerror = null; editPreviewEl.src = fallbackUri; };
+                editPreviewEl.src = resolveAvatarSrc(currentProfileData);
+                const existingUrl = (currentProfileData?.avatarUrl || '').trim();
+                document.getElementById('editAvatarUrl').value = (existingUrl.startsWith('http') && !existingUrl.includes('GEM_PHOTO_D9A560A5')) ? existingUrl : '';
+                document.getElementById('editDisplayName').value = currentProfileData?.displayName || '';
+                document.getElementById('editUsername').value = (currentProfileData?.username || '').replace(/^@/, '');
+                document.getElementById('editBio').value = currentProfileData?.bio || '';
+                document.getElementById('editProfileModal').classList.remove('hidden');
+            };
+// ... existing code ... -->
+                try {
+                    const displayName = document.getElementById('editDisplayName').value.trim();
+                    const username = document.getElementById('editUsername').value.trim().replace(/[^a-zA-Z0-9._]/g, '').toLowerCase() || 'funkyweds';
+                    const bio = document.getElementById('editBio').value.trim();
+                    const urlInput = document.getElementById('editAvatarUrl').value.trim();
+                    const existingAvatar = (currentProfileData?.avatarUrl || '').trim();
+                    const cleanExisting = existingAvatar.includes('GEM_PHOTO_D9A560A5') ? '' : existingAvatar;
+                    const finalAvatar = preparedAvatarDataUrl || urlInput || cleanExisting || '';
+
+                    await setDoc(getProfileDocRef(targetProfileUid), {
+// ... existing code ... -->
